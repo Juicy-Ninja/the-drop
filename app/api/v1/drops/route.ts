@@ -3,6 +3,8 @@ import { defineRoute } from "@/lib/api/route";
 import { createDropSchema, dropResponseSchema } from "@/lib/api/drop-schemas";
 import { createDraft, scheduleDrop } from "@/lib/drops";
 import { orgIdForLocation, requireOwner } from "@/lib/auth/org-access";
+import { after } from "next/server";
+import { castDrops } from "@/lib/juicycast";
 
 /**
  * Create a Local drop. Begins from a location (the client flow enters from the
@@ -32,7 +34,10 @@ const route = defineRoute(
     const draft = await createDraft(user.id, body);
     if (body.publish) {
       // Schedule now; a 402 here leaves the draft for upgrade-and-publish.
-      return { data: await scheduleDrop(draft.id) };
+      const scheduled = await scheduleDrop(draft.id);
+      // JuicyCast: send the scheduled drop to the screens network after the response.
+      if (scheduled.juicycast) after(() => castDrops([scheduled.id]));
+      return { data: scheduled };
     }
     return { data: draft };
   },

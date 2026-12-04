@@ -21,6 +21,7 @@ interface OperatorDrop {
   quantity_total: number; location_id: string | null;
   live_at: string | null; live_until: string | null; redeem_from: string | null; redeem_until: string | null;
   redeem_days: number[] | null; redeem_time_start: string | null; redeem_time_end: string | null;
+  juicycast: boolean;
 }
 
 /** "HH:MM:SS" or "HH:MM" → "HH:MM" for the <input type="time"> value. */
@@ -43,6 +44,7 @@ export default function EditDropPage() {
   const [redeemFrom, setRedeemFrom] = useState("");
   const [redeemUntil, setRedeemUntil] = useState("");
   const [window, setWindow] = useState<RedeemWindowValue>({ days: [], start: "", end: "" });
+  const [juicycast, setJuicycast] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export default function EditDropPage() {
       setLiveUntil(toLocalInput(found.live_until));
       setRedeemFrom(toLocalInput(found.redeem_from));
       setRedeemUntil(toLocalInput(found.redeem_until));
+      setJuicycast(found.juicycast);
       setWindow({
         days: found.redeem_days ?? [],
         start: toTimeInput(found.redeem_time_start),
@@ -83,6 +86,7 @@ export default function EditDropPage() {
     const body: Record<string, unknown> = {
       title: title.trim(), description: description.trim(),
       terms: terms.trim() ? terms.trim() : null, quantity_total: qty,
+      juicycast,
     };
     body.live_at = fromLocalInput(liveAt) ?? null;
     body.live_until = fromLocalInput(liveUntil) ?? null;
@@ -124,6 +128,7 @@ export default function EditDropPage() {
       <p className="muted">{org.locations.find((l) => l.id === drop.location_id)?.name ?? "—"} · {drop.status}</p>
 
       {immutable && <p className="op-empty">This drop is {drop.status} and can no longer be edited.</p>}
+      {immutable && drop.juicycast && <p className="muted">Cast on JuicyCast.</p>}
 
       {!immutable && (
         <form className="stack op-form" onSubmit={(e) => { e.preventDefault(); void saveFields(); }}>
@@ -151,6 +156,17 @@ export default function EditDropPage() {
           </div>
 
           <RedeemWindowField value={window} onChange={setWindow} />
+
+          <fieldset className="op-cast">
+            <legend>JuicyCast</legend>
+            <label className="op-cast-toggle">
+              <input type="checkbox" checked={juicycast} onChange={(e) => setJuicycast(e.target.checked)} />
+              <span>
+                <b>Cast on JuicyCast</b>
+                <small>While this drop is live it shows on JuicyCast screens in restaurants, bars and waiting rooms nearby: the title and a large QR code, 8 to 10 seconds each turn of the rotation. Scans open this drop. Gone shows on the screens for five minutes. Locked once the drop is live.</small>
+              </span>
+            </label>
+          </fieldset>
 
           {err && <p className="field-error">{err}</p>}
           {note && <p className="muted">{note}</p>}

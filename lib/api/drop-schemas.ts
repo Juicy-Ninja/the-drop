@@ -24,6 +24,7 @@ export const dropResponseSchema = z
     parent_drop_id: z.string().nullable(),
     duplicated_from_id: z.string().nullable(),
     gone_at: z.string().nullable(),
+    juicycast: z.boolean(),
     created_at: z.string(),
   })
   .openapi("Drop");
@@ -48,6 +49,8 @@ export const createDropSchema = z
     redeem_time_start: hhmm.optional(),
     redeem_time_end: hhmm.optional(),
     image_urls: z.array(z.string()).max(10).optional(),
+    // Cast this drop to JuicyCast venue screens while it is live. Frozen at go-live.
+    juicycast: z.boolean().optional(),
     // Create-and-publish in one call: schedule immediately (402 at cap).
     publish: z.boolean().optional(),
   })
@@ -68,6 +71,7 @@ export const patchDropSchema = z
     redeem_time_start: hhmm.nullable().optional(),
     redeem_time_end: hhmm.nullable().optional(),
     image_urls: z.array(z.string()).max(10).optional(),
+    juicycast: z.boolean().optional(),
     // Lifecycle transitions: schedule (consumes allowance) or cancel back to draft.
     status: z.enum(["scheduled", "draft"]).optional(),
   })

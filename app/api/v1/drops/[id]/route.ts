@@ -6,6 +6,8 @@ import { cancelDrop, getDrop, patchDraft, scheduleDrop } from "@/lib/drops";
 import { orgIdForDrop, requireOwner } from "@/lib/auth/org-access";
 import { getPublicDrop } from "@/lib/board";
 import { verifySession } from "@/lib/auth/session";
+import { after } from "next/server";
+import { castDrops, uncastDraft } from "@/lib/juicycast";
 
 /**
  * Edit or transition a drop. Owner/admin only.
@@ -35,9 +37,20 @@ const route = defineRoute(
     if (Object.keys(fields).length > 0) {
       await patchDraft(params.id, fields);
     }
-    if (status === "scheduled") return { data: await scheduleDrop(params.id) };
-    if (status === "draft") return { data: await cancelDrop(params.id) };
-    return { data: await getDrop(params.id) };
+    // JuicyCast: keep the screens network's copy current, after the response. Best-effort.
+    if (status === "scheduled") {
+      const d = await scheduleDrop(params.id);
+      if (d.juicycast) after(() => castDrops([d.id]));
+      return { data: d };
+    }
+    if (status === "draft") {
+      const d = await cancelDrop(params.id);
+      after(() => uncastDraft(d.id));
+      return { data: d };
+    }
+    const d = await getDrop(params.id);
+    if (d.status === "scheduled") after(() => castDrops([d.id]));
+    return { data: d };
   },
 );
 

@@ -36,6 +36,7 @@ const route = defineRoute(
           redeem_time_start: z.string().nullable(),
           redeem_time_end: z.string().nullable(),
           location_id: z.string().nullable(),
+          juicycast: z.boolean(),
         }),
       ),
     },

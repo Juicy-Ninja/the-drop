@@ -58,6 +58,14 @@ const envObject = z.object({
 
   // --- Billing (Stripe subscriptions). Absent → dev subscription gateway. ---
   STRIPE_SECRET_KEY: z.string().min(1).optional(),
+
+  // --- JuicyCast (Juicy Ninja Data). Absent → casting is recorded on the drop but not sent. ---
+  /** JNDC Supabase → Project URL (the juicy-ninja-data project). */
+  JUICYCAST_SYNC_URL: z.url().optional(),
+  /** JNDC Supabase → publishable key. Public by design; the secret below is the credential. */
+  JUICYCAST_SYNC_KEY: z.string().min(1).optional(),
+  /** JNDC Vault secret `jnd_drop_app_secret` (64 hex). Server only. */
+  JUICYCAST_SYNC_SECRET: z.string().length(64).optional(),
 });
 
 /**

@@ -30,6 +30,7 @@ export default function NewDropPage() {
   const [redeemFrom, setRedeemFrom] = useState("");
   const [redeemUntil, setRedeemUntil] = useState("");
   const [window, setWindow] = useState<RedeemWindowValue>({ days: [], start: "", end: "" });
+  const [juicycast, setJuicycast] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<{ message: string; details: AllowanceDetails } | null>(null);
@@ -50,6 +51,7 @@ export default function NewDropPage() {
       description: description.trim(),
       quantity_total: qty,
       publish,
+      juicycast,
       ...win.body,
     };
     if (terms.trim()) body.terms = terms.trim();
@@ -116,6 +118,17 @@ export default function NewDropPage() {
         </div>
 
         <RedeemWindowField value={window} onChange={setWindow} />
+
+        <fieldset className="op-cast">
+          <legend>JuicyCast</legend>
+          <label className="op-cast-toggle">
+            <input type="checkbox" checked={juicycast} onChange={(e) => setJuicycast(e.target.checked)} />
+            <span>
+              <b>Cast on JuicyCast</b>
+              <small>While this drop is live it shows on JuicyCast screens in restaurants, bars and waiting rooms nearby: the title and a large QR code, 8 to 10 seconds each turn of the rotation. Scans open this drop. Gone shows on the screens for five minutes. Locked once the drop is live.</small>
+            </span>
+          </label>
+        </fieldset>
 
         {err && <p className="field-error">{err}</p>}
 

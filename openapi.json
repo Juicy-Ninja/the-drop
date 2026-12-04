@@ -1401,6 +1401,9 @@
               },
               "notifications_enqueued": {
                 "type": "number"
+              },
+              "juicycast_sent": {
+                "type": "number"
               }
             },
             "required": [
@@ -1409,7 +1412,8 @@
               "expired",
               "reconciled",
               "pressure",
-              "notifications_enqueued"
+              "notifications_enqueued",
+              "juicycast_sent"
             ]
           },
           "meta": {
@@ -3946,6 +3950,9 @@
               "null"
             ]
           },
+          "juicycast": {
+            "type": "boolean"
+          },
           "created_at": {
             "type": "string"
           }
@@ -3973,6 +3980,7 @@
           "parent_drop_id",
           "duplicated_from_id",
           "gone_at",
+          "juicycast",
           "created_at"
         ]
       },
@@ -4094,6 +4102,9 @@
               "type": "string"
             },
             "maxItems": 10
+          },
+          "juicycast": {
+            "type": "boolean"
           },
           "status": {
             "type": "string",
@@ -4427,6 +4438,9 @@
               "type": "string"
             },
             "maxItems": 10
+          },
+          "juicycast": {
+            "type": "boolean"
           },
           "publish": {
             "type": "boolean"
@@ -5029,6 +5043,9 @@
                     "string",
                     "null"
                   ]
+                },
+                "juicycast": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -5047,7 +5064,8 @@
                 "redeem_days",
                 "redeem_time_start",
                 "redeem_time_end",
-                "location_id"
+                "location_id",
+                "juicycast"
               ]
             }
           },
