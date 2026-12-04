@@ -41,12 +41,13 @@ export interface DropRecord {
   duplicated_from_id: string | null;
   gone_at: string | null;
   juicycast: boolean;
+  on_app: boolean;
   created_by: string;
   created_at: string;
 }
 
 export const DROP_COLUMNS =
-  "id, lane, org_id, location_id, city_id, status, title, description, terms, image_urls, quantity_total, quantity_remaining, price_cents, live_at, live_until, redeem_from, redeem_until, redeem_days, redeem_time_start, redeem_time_end, parent_drop_id, duplicated_from_id, gone_at, juicycast, created_by, created_at";
+  "id, lane, org_id, location_id, city_id, status, title, description, terms, image_urls, quantity_total, quantity_remaining, price_cents, live_at, live_until, redeem_from, redeem_until, redeem_days, redeem_time_start, redeem_time_end, parent_drop_id, duplicated_from_id, gone_at, juicycast, on_app, created_by, created_at";
 
 export async function getDrop(dropId: string): Promise<DropRecord> {
   const { data, error } = await getServiceClient().from("drops").select(DROP_COLUMNS).eq("id", dropId).maybeSingle();
@@ -61,6 +62,9 @@ function mapWriteError(error: { code?: string; message: string }): ApiError | nu
     if (/Counters never/i.test(error.message)) return new ApiError("DROP_IMMUTABLE", "Counters never go up. Create an Encore.");
     if (/Local drops never enter/i.test(error.message)) return new ApiError("VALIDATION_ERROR", error.message);
     if (/Invalid drop status transition/i.test(error.message)) return new ApiError("VALIDATION_ERROR", error.message);
+  }
+  if (error.code === "23514" && /drops_runs_somewhere/.test(error.message)) {
+    return new ApiError("VALIDATION_ERROR", "A drop runs on The Drop app, JuicyCast, or both.", { body: [{ path: "on_app", message: "pick at least one" }] });
   }
   return null;
 }
@@ -80,6 +84,7 @@ export interface CreateDropInput {
   redeem_time_end?: string | null;
   image_urls?: string[];
   juicycast?: boolean;
+  on_app?: boolean;
 }
 
 /** Resolve the org that owns a location (drops are created from a location). */
@@ -121,6 +126,7 @@ export async function createDraft(userId: string, input: CreateDropInput): Promi
       redeem_time_start: input.redeem_time_start ?? null,
       redeem_time_end: input.redeem_time_end ?? null,
       juicycast: input.juicycast ?? false,
+      on_app: input.on_app ?? true,
       created_by: userId,
     })
     .select(DROP_COLUMNS)
@@ -147,6 +153,7 @@ export interface PatchDropInput {
   redeem_time_end?: string | null;
   image_urls?: string[];
   juicycast?: boolean;
+  on_app?: boolean;
 }
 
 /** Edit an unscheduled/scheduled drop's fields. Live drops → DROP_IMMUTABLE. */
@@ -168,6 +175,7 @@ export async function patchDraft(dropId: string, patch: PatchDropInput): Promise
   if (patch.redeem_time_end !== undefined) update.redeem_time_end = patch.redeem_time_end;
   if (patch.image_urls !== undefined) update.image_urls = patch.image_urls;
   if (patch.juicycast !== undefined) update.juicycast = patch.juicycast;
+  if (patch.on_app !== undefined) update.on_app = patch.on_app;
   if (Object.keys(update).length === 0) return getDrop(dropId);
   update.updated_at = new Date().toISOString();
 
@@ -273,7 +281,8 @@ async function cloneToDraft(
       quantity_total: source.quantity_total,
       quantity_remaining: source.quantity_total,
       price_cents: source.price_cents,
-      juicycast: source.juicycast, // the merchant's casting choice carries to the copy; editable until go-live
+      juicycast: source.juicycast, // where it runs carries to the copy; editable until go-live
+      on_app: source.on_app,
       // A plain clone/encore is scheduled to a NEW date by hand (all null). A bulk
       // duplicate is born with its shifted schedule and is transitioned in one step.
       live_at: s?.live_at ?? null,

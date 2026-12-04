@@ -8,6 +8,15 @@ import { fromLocalInput } from "../../_lib/datetime";
 import { Paywall, type AllowanceDetails } from "../../_lib/Paywall";
 import { RedeemWindowField, redeemWindowBody, type RedeemWindowValue } from "../../_lib/RedeemWindow";
 
+type RunsOn = "app" | "juicycast" | "both";
+const RUNS: { k: RunsOn; label: string; hint: string }[] = [
+  { k: "app", label: "The Drop app", hint: "On the board and sent to followers." },
+  { k: "juicycast", label: "JuicyCast screens", hint: "On screens in restaurants, bars and waiting rooms nearby: the title and a large QR code, 8 to 10 seconds each turn. Scans open this drop. Not on the app board." },
+  { k: "both", label: "Both", hint: "On the app board and on JuicyCast screens." },
+];
+const runsBody = (r: RunsOn) => ({ on_app: r !== "juicycast", juicycast: r !== "app" });
+
+
 /**
  * New drop — entered from a location (API-CONTRACT §10; a bare drop form is never
  * the entry). Local drops go draft → scheduled directly. Publish schedules
@@ -30,7 +39,7 @@ export default function NewDropPage() {
   const [redeemFrom, setRedeemFrom] = useState("");
   const [redeemUntil, setRedeemUntil] = useState("");
   const [window, setWindow] = useState<RedeemWindowValue>({ days: [], start: "", end: "" });
-  const [juicycast, setJuicycast] = useState(false);
+  const [runsOn, setRunsOn] = useState<RunsOn>("app");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [paywall, setPaywall] = useState<{ message: string; details: AllowanceDetails } | null>(null);
@@ -51,7 +60,7 @@ export default function NewDropPage() {
       description: description.trim(),
       quantity_total: qty,
       publish,
-      juicycast,
+      ...runsBody(runsOn),
       ...win.body,
     };
     if (terms.trim()) body.terms = terms.trim();
@@ -120,14 +129,14 @@ export default function NewDropPage() {
         <RedeemWindowField value={window} onChange={setWindow} />
 
         <fieldset className="op-cast">
-          <legend>JuicyCast</legend>
-          <label className="op-cast-toggle">
-            <input type="checkbox" checked={juicycast} onChange={(e) => setJuicycast(e.target.checked)} />
-            <span>
-              <b>Cast on JuicyCast</b>
-              <small>While this drop is live it shows on JuicyCast screens in restaurants, bars and waiting rooms nearby: the title and a large QR code, 8 to 10 seconds each turn of the rotation. Scans open this drop. Gone shows on the screens for five minutes. Locked once the drop is live.</small>
-            </span>
-          </label>
+          <legend>Where it runs</legend>
+          {RUNS.map((r) => (
+            <label key={r.k} className="op-cast-toggle">
+              <input type="radio" name="runs_on" value={r.k} checked={runsOn === r.k} onChange={() => setRunsOn(r.k)} />
+              <span><b>{r.label}</b><small>{r.hint}</small></span>
+            </label>
+          ))}
+          <p className="rw-hint muted">Locked once the drop is live.</p>
         </fieldset>
 
         {err && <p className="field-error">{err}</p>}

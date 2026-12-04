@@ -3953,6 +3953,9 @@
           "juicycast": {
             "type": "boolean"
           },
+          "on_app": {
+            "type": "boolean"
+          },
           "created_at": {
             "type": "string"
           }
@@ -3981,6 +3984,7 @@
           "duplicated_from_id",
           "gone_at",
           "juicycast",
+          "on_app",
           "created_at"
         ]
       },
@@ -4104,6 +4108,9 @@
             "maxItems": 10
           },
           "juicycast": {
+            "type": "boolean"
+          },
+          "on_app": {
             "type": "boolean"
           },
           "status": {
@@ -4440,6 +4447,9 @@
             "maxItems": 10
           },
           "juicycast": {
+            "type": "boolean"
+          },
+          "on_app": {
             "type": "boolean"
           },
           "publish": {
@@ -5046,6 +5056,9 @@
                 },
                 "juicycast": {
                   "type": "boolean"
+                },
+                "on_app": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -5065,7 +5078,8 @@
                 "redeem_time_start",
                 "redeem_time_end",
                 "location_id",
-                "juicycast"
+                "juicycast",
+                "on_app"
               ]
             }
           },

@@ -1,5 +1,6 @@
--- JuicyCast: a merchant chooses, per drop, whether it is cast to JuicyCast venue screens
--- (restaurants, bars, waiting rooms). A cast drop gets a large QR code and its title on screen,
+-- Where a drop runs: The Drop app, JuicyCast venue screens (restaurants, bars, waiting rooms), or both.
+-- A merchant chooses per drop. A JuicyCast-only drop stays off the app board and its launch alerts,
+-- but its page is reachable from the screen QR and it stays on the business profile (invariant #11). A cast drop gets a large QR code and its title on screen,
 -- 8-10 seconds each turn of the rotation, for as long as it is live.
 --
 -- The choice is part of the drop as published: set on draft or scheduled, frozen at go-live with
@@ -7,6 +8,8 @@
 -- receives snapshots of cast drops from lib/juicycast.ts; nothing here changes inventory.
 
 alter table drops add column juicycast boolean not null default false;
+alter table drops add column on_app boolean not null default true;
+alter table drops add constraint drops_runs_somewhere check (on_app or juicycast);
 
 -- Invariant #3: juicycast joins the frozen set. Whole body re-declared (migrations are append-only).
 create or replace function enforce_live_immutability() returns trigger
@@ -23,7 +26,8 @@ begin
     or new.redeem_time_end   is distinct from old.redeem_time_end
     or new.title             is distinct from old.title
     or new.description       is distinct from old.description
-    or new.juicycast         is distinct from old.juicycast then
+    or new.juicycast         is distinct from old.juicycast
+    or new.on_app            is distinct from old.on_app then
       raise exception 'Drop is immutable once live. Create an Encore instead.'
         using errcode = 'P0001';
     end if;
