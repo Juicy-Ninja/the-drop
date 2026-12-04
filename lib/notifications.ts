@@ -123,9 +123,10 @@ async function enqueue(rows: Row[]): Promise<number> {
 // ---------------------------------------------------------------------------
 export async function enqueueDropLive(dropId: string): Promise<{ enqueued: number }> {
   const svc = getServiceClient();
-  const { data: drop, error: dropErr } = await svc.from("drops").select("id, org_id, location_id, title").eq("id", dropId).maybeSingle();
+  const { data: drop, error: dropErr } = await svc.from("drops").select("id, org_id, location_id, title, on_app").eq("id", dropId).maybeSingle();
   if (dropErr) throw new Error(`drop-live load drop failed: ${dropErr.message}`);
   if (!drop) return { enqueued: 0 };
+  if (drop.on_app === false) return { enqueued: 0 }; // JuicyCast-only: no app launch alerts
   const orgId = drop.org_id as string;
   const title = drop.title as string;
   const payload = { drop_id: dropId, title, event: "drop_live" };
@@ -241,7 +242,7 @@ export async function enqueueNearlyGone(now: Date = new Date()): Promise<{ enque
   void now;
   const svc = getServiceClient();
   const drops = await fetchAllRows<{ id: string; org_id: string; title: string; drop_pressure: unknown }>(
-    (from, to) => svc.from("drops").select("id, org_id, title, drop_pressure!inner(pct_remaining)").eq("status", "live").range(from, to),
+    (from, to) => svc.from("drops").select("id, org_id, title, drop_pressure!inner(pct_remaining)").eq("status", "live").eq("on_app", true).range(from, to),
   );
   const rows: Row[] = [];
   for (const d of drops) {

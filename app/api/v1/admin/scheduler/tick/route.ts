@@ -7,6 +7,7 @@ import { reconcileDrop } from "@/lib/catches";
 import { recomputeAllPressure } from "@/lib/board";
 import { enqueueWindowClosing, enqueueNearlyGone } from "@/lib/notifications";
 import { getServiceClient } from "@/lib/supabase/server";
+import { castTick } from "@/lib/juicycast";
 
 /**
  * Run one scheduler tick: go-live (scheduled → live, seed Redis) and close
@@ -30,6 +31,7 @@ const route = defineRoute(
         reconciled: z.number(),
         pressure: z.number(),
         notifications_enqueued: z.number(),
+        juicycast_sent: z.number(),
       }),
     },
     errors: ["FORBIDDEN"],
@@ -59,7 +61,10 @@ const route = defineRoute(
     // claimed. Both idempotent (dedup per drop).
     const wc = await enqueueWindowClosing();
     const ng = await enqueueNearlyGone();
-    return { data: { went_live: live.went_live, gone: closed.gone, expired: closed.expired, reconciled, pressure, notifications_enqueued: wc.enqueued + ng.enqueued } };
+    // JuicyCast: after reconcile, send every cast drop's state (go-live, counts, Gone) to the
+    // screens network. Counts only fall there too. Best-effort; never fails the tick.
+    const juicycast_sent = await castTick();
+    return { data: { went_live: live.went_live, gone: closed.gone, expired: closed.expired, reconciled, pressure, notifications_enqueued: wc.enqueued + ng.enqueued, juicycast_sent } };
   },
 );
 

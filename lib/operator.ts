@@ -82,6 +82,8 @@ export interface OperatorDrop {
   redeem_time_start: string | null;
   redeem_time_end: string | null;
   location_id: string | null;
+  juicycast: boolean;
+  on_app: boolean;
 }
 
 /**
@@ -93,7 +95,7 @@ export interface OperatorDrop {
 export async function listOrgDrops(orgId: string): Promise<OperatorDrop[]> {
   const { data, error } = await getServiceClient()
     .from("drops")
-    .select("id, title, description, terms, status, quantity_total, quantity_remaining, price_cents, live_at, live_until, redeem_from, redeem_until, redeem_days, redeem_time_start, redeem_time_end, location_id")
+    .select("id, title, description, terms, status, quantity_total, quantity_remaining, price_cents, live_at, live_until, redeem_from, redeem_until, redeem_days, redeem_time_start, redeem_time_end, location_id, juicycast, on_app")
     .eq("org_id", orgId)
     .order("created_at", { ascending: false })
     .limit(200);
@@ -109,6 +111,8 @@ export async function listOrgDrops(orgId: string): Promise<OperatorDrop[]> {
     redeem_days: (d.redeem_days as number[] | null) ?? null,
     redeem_time_start: (d.redeem_time_start as string | null) ?? null, redeem_time_end: (d.redeem_time_end as string | null) ?? null,
     location_id: (d.location_id as string | null) ?? null,
+    juicycast: (d.juicycast as boolean | null) ?? false,
+    on_app: (d.on_app as boolean | null) ?? true,
   }));
 }
 

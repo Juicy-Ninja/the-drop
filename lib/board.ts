@@ -244,7 +244,8 @@ export async function getBoard(userId: string, opts: BoardOptions = {}): Promise
     .from("drops")
     .select("id, lane, title, image_urls, quantity_total, quantity_remaining, price_cents, live_at, live_until, redeem_until, redeem_from, redeem_days, redeem_time_start, redeem_time_end, status, org_id, drop_pressure(pct_remaining), locations(lat, lng)")
     .eq("status", "live")
-    .eq("city_id", cityId);
+    .eq("city_id", cityId)
+    .eq("on_app", true); // JuicyCast-only drops are not on the app board
   if (dErr) throw new Error(`load board drops failed: ${dErr.message}`);
 
   let live: LiveDropRow[] = (drops ?? []).map((d) => {
@@ -334,7 +335,8 @@ export async function getBoard(userId: string, opts: BoardOptions = {}): Promise
     .from("drops")
     .select("id, lane, title, image_urls, quantity_total, quantity_remaining, price_cents, live_until, redeem_until, redeem_from, redeem_days, redeem_time_start, redeem_time_end, status, org_id, gone_at, updated_at")
     .in("status", ["gone", "expired"])
-    .eq("city_id", cityId);
+    .eq("city_id", cityId)
+    .eq("on_app", true);
   if (goneErr) throw new Error(`board gone drops query failed: ${goneErr.message}`);
   const cutoff = now.getTime() - GONE_BOARD_MS;
   const goneOrgIds = new Set<string>();

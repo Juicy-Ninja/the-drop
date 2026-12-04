@@ -98,6 +98,15 @@
 .rw { border: 1px solid var(--hairline); border-radius: var(--r-field); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); margin: 0; }
 .rw-legend { font-size: var(--t-sm); color: var(--ink); padding: 0 var(--s-2); }
 .rw-hint { font-size: var(--t-xs); margin: 0; }
+
+/* JuicyCast casting choice (same frame as the redemption window) */
+.op-cast { border: 1px solid var(--hairline); border-radius: var(--r-field); padding: var(--s-4); margin: 0; }
+.op-cast legend { font-size: var(--t-sm); color: var(--ink); padding: 0 var(--s-2); }
+.op-cast-toggle { display: grid; grid-template-columns: auto 1fr; gap: var(--s-3); align-items: start; cursor: pointer; }
+.op-cast-toggle input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--primary); cursor: pointer; }
+.op-cast-toggle b { display: block; font-weight: 600; color: var(--ink); }
+.op-cast-toggle small { display: block; margin-top: var(--s-1); font-size: var(--t-xs); line-height: 1.5; color: var(--text-secondary); }
+.op-cast-toggle:focus-within { outline: 2px solid var(--primary); outline-offset: 4px; border-radius: 4px; }
 .rw-days { display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .rw-day {
   min-width: 40px; padding: var(--s-2) var(--s-3);

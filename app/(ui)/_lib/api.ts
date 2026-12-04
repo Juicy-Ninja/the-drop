@@ -45,6 +45,10 @@ function setSession(s: Session | null): void {
 export function clearSession(): void {
   setSession(null);
 }
+/** Store a session returned by POST /v1/auth/oauth/callback. */
+export function storeSession(s: Session): void {
+  setSession(s);
+}
 
 export interface ApiResult<T> {
   ok: boolean;

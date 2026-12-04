@@ -1401,6 +1401,9 @@
               },
               "notifications_enqueued": {
                 "type": "number"
+              },
+              "juicycast_sent": {
+                "type": "number"
               }
             },
             "required": [
@@ -1409,7 +1412,8 @@
               "expired",
               "reconciled",
               "pressure",
-              "notifications_enqueued"
+              "notifications_enqueued",
+              "juicycast_sent"
             ]
           },
           "meta": {
@@ -1999,13 +2003,32 @@
               },
               "return_to": {
                 "type": "string"
+              },
+              "profile": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "full_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "full_name"
+                ]
               }
             },
             "required": [
               "session",
               "registration_complete",
               "missing_fields",
-              "return_to"
+              "return_to",
+              "profile"
             ]
           },
           "meta": {
@@ -3946,6 +3969,12 @@
               "null"
             ]
           },
+          "juicycast": {
+            "type": "boolean"
+          },
+          "on_app": {
+            "type": "boolean"
+          },
           "created_at": {
             "type": "string"
           }
@@ -3973,6 +4002,8 @@
           "parent_drop_id",
           "duplicated_from_id",
           "gone_at",
+          "juicycast",
+          "on_app",
           "created_at"
         ]
       },
@@ -4094,6 +4125,12 @@
               "type": "string"
             },
             "maxItems": 10
+          },
+          "juicycast": {
+            "type": "boolean"
+          },
+          "on_app": {
+            "type": "boolean"
           },
           "status": {
             "type": "string",
@@ -4427,6 +4464,12 @@
               "type": "string"
             },
             "maxItems": 10
+          },
+          "juicycast": {
+            "type": "boolean"
+          },
+          "on_app": {
+            "type": "boolean"
           },
           "publish": {
             "type": "boolean"
@@ -5029,6 +5072,12 @@
                     "string",
                     "null"
                   ]
+                },
+                "juicycast": {
+                  "type": "boolean"
+                },
+                "on_app": {
+                  "type": "boolean"
                 }
               },
               "required": [
@@ -5047,7 +5096,9 @@
                 "redeem_days",
                 "redeem_time_start",
                 "redeem_time_end",
-                "location_id"
+                "location_id",
+                "juicycast",
+                "on_app"
               ]
             }
           },
