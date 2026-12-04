@@ -74,8 +74,12 @@ export function safeReturnTo(raw: string | undefined | null): string {
   return raw;
 }
 
+/**
+ * Where the provider sends the browser back: the web client's callback page, which posts
+ * code + state to POST /v1/auth/oauth/callback (invariant #15: the API does the work).
+ */
 export function redirectUri(): string {
-  return `${getEnv().APP_URL}/v1/auth/oauth/callback`;
+  return `${getEnv().APP_URL}/auth/callback`;
 }
 
 // ---------------------------------------------------------------------------
@@ -113,20 +117,91 @@ export class DevIdentityProvider implements IdentityProvider {
   }
 }
 
-let provider: IdentityProvider | undefined;
+// ---------------------------------------------------------------------------
+// Google (OpenID Connect, authorization code + PKCE). The id_token comes straight
+// from Google's token endpoint over TLS with our client secret, so its claims are
+// trusted without a separate signature check (OIDC Core 3.1.3.7); aud, iss, expiry
+// and email_verified are still checked.
+// ---------------------------------------------------------------------------
+export class GoogleIdentityProvider implements IdentityProvider {
+  readonly kind = "google" as const;
+  constructor(private readonly clientId: string, private readonly clientSecret: string) {}
 
-export function getIdentityProvider(): IdentityProvider {
-  if (!provider) {
-    // Real Google/Apple providers plug in here when their credentials exist.
-    // Until then the dev provider drives the full flow.
-    provider = new DevIdentityProvider();
+  authorizeUrl(opts: { provider: OAuthProvider; state: string; codeChallenge: string; redirectUri: string }): string {
+    const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    u.searchParams.set("client_id", this.clientId);
+    u.searchParams.set("redirect_uri", opts.redirectUri);
+    u.searchParams.set("response_type", "code");
+    u.searchParams.set("scope", "openid email profile");
+    u.searchParams.set("state", opts.state);
+    u.searchParams.set("code_challenge", opts.codeChallenge);
+    u.searchParams.set("code_challenge_method", "S256");
+    u.searchParams.set("prompt", "select_account");
+    return u.toString();
   }
-  return provider;
+
+  async exchange(opts: { code: string; codeVerifier: string; redirectUri: string }): Promise<Identity> {
+    const res = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code: opts.code, client_id: this.clientId, client_secret: this.clientSecret,
+        redirect_uri: opts.redirectUri, grant_type: "authorization_code", code_verifier: opts.codeVerifier,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) throw new ApiError("UNAUTHENTICATED", "Google sign-in did not complete.");
+    const json = (await res.json()) as { id_token?: string };
+    const claims = decodeIdToken(json.id_token);
+    if (!claims || claims.aud !== this.clientId || !["accounts.google.com", "https://accounts.google.com"].includes(String(claims.iss))
+      || typeof claims.exp !== "number" || claims.exp * 1000 < Date.now()) {
+      throw new ApiError("UNAUTHENTICATED", "Google sign-in did not complete.");
+    }
+    if (typeof claims.email !== "string" || claims.email_verified !== true) {
+      throw new ApiError("UNAUTHENTICATED", "Use a Google account with a verified email.");
+    }
+    const name = typeof claims.name === "string" && claims.name.trim() ? claims.name.trim() : null;
+    return { email: claims.email.trim().toLowerCase(), fullName: name, providerAccountId: `google:${String(claims.sub)}` };
+  }
+}
+
+function decodeIdToken(token: string | undefined): Record<string, unknown> | null {
+  if (!token) return null;
+  const part = token.split(".")[1];
+  if (!part) return null;
+  try {
+    return JSON.parse(Buffer.from(part.replace(/-/g, "+").replace(/_/g, "/"), "base64").toString("utf8")) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+const providers: Partial<Record<OAuthProvider, IdentityProvider>> = {};
+
+/**
+ * The provider for a sign-in button. Google is real when GOOGLE_OAUTH_* is set. Apple is not
+ * built yet. Without credentials, non-production environments use the dev provider; production
+ * refuses (a dev identity provider must never reach production, like the other dev providers).
+ */
+export function getIdentityProvider(name: OAuthProvider = "google"): IdentityProvider {
+  const cached = providers[name];
+  if (cached) return cached;
+  const env = getEnv();
+  let p: IdentityProvider;
+  if (name === "google" && env.GOOGLE_OAUTH_CLIENT_ID && env.GOOGLE_OAUTH_CLIENT_SECRET) {
+    p = new GoogleIdentityProvider(env.GOOGLE_OAUTH_CLIENT_ID, env.GOOGLE_OAUTH_CLIENT_SECRET);
+  } else if (env.APP_ENV !== "production") {
+    p = new DevIdentityProvider();
+  } else {
+    throw new ApiError("VALIDATION_ERROR", `Sign in with ${name === "apple" ? "Apple" : "Google"} is not available yet.`);
+  }
+  providers[name] = p;
+  return p;
 }
 
 /** Test hook only. */
 export function resetIdentityProvider(): void {
-  provider = undefined;
+  for (const k of OAUTH_PROVIDERS) delete providers[k];
 }
 
 /**
@@ -148,7 +223,7 @@ export async function beginOAuth(
     STATE_TTL_SECONDS,
   );
 
-  const authorize_url = getIdentityProvider().authorizeUrl({
+  const authorize_url = getIdentityProvider(providerName).authorizeUrl({
     provider: providerName,
     state,
     codeChallenge,
@@ -172,7 +247,7 @@ export async function resolveOAuthCallback(
   }
   await kvDel(stateKey(state)); // single-use
 
-  const identity = await getIdentityProvider().exchange({
+  const identity = await getIdentityProvider(record.provider).exchange({
     provider: record.provider,
     code,
     codeVerifier: record.codeVerifier,

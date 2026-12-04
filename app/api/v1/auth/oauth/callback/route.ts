@@ -30,6 +30,8 @@ const route = defineRoute(
         registration_complete: z.boolean(),
         missing_fields: z.array(z.string()),
         return_to: z.string(),
+        // Prefill for the account form: what the identity provider told us.
+        profile: z.object({ email: z.string(), full_name: z.string().nullable() }),
       }),
     },
     errors: ["VALIDATION_ERROR"],
@@ -44,6 +46,7 @@ const route = defineRoute(
         registration_complete: status.registration_complete,
         missing_fields: status.missing_fields,
         return_to: returnTo,
+        profile: { email: identity.email, full_name: identity.fullName },
       },
     };
   },

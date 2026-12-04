@@ -2003,13 +2003,32 @@
               },
               "return_to": {
                 "type": "string"
+              },
+              "profile": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "full_name": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "email",
+                  "full_name"
+                ]
               }
             },
             "required": [
               "session",
               "registration_complete",
               "missing_fields",
-              "return_to"
+              "return_to",
+              "profile"
             ]
           },
           "meta": {

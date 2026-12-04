@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { api, getSession } from "@/app/(ui)/_lib/api";
 import { Pips } from "@/components/drops/Pips";
 import { LogoBubble } from "@/components/LogoBubble";
@@ -24,12 +24,15 @@ interface CatchResult { catch_id: string; position_number: number; code: string 
 
 const REASON: Record<string, string> = {
   UNAUTHENTICATED: "Sign in to catch.",
-  PHONE_UNVERIFIED: "Verify your phone in You to catch.",
+  PHONE_UNVERIFIED: "Verify your phone to catch.",
   LOCATION_PERMISSION_REQUIRED: "Turn on location to catch.",
   ALREADY_CAUGHT: "You already caught this one.",
   DROP_NOT_LIVE: "This drop isn't live.",
   ACCOUNT_SUSPENDED: "Your account can't catch right now.",
 };
+
+/** Blocks that the one-time setup at /join resolves: no account yet, phone not verified, location not granted. */
+const SETUP = new Set(["UNAUTHENTICATED", "PHONE_UNVERIFIED", "LOCATION_PERMISSION_REQUIRED"]);
 
 function pad(n: number, total: number): string {
   return String(n).padStart(String(total).length, "0");
@@ -42,6 +45,9 @@ export default function DropPage() {
   const [caught, setCaught] = useState<CatchResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const router = useRouter();
+  // One-time account setup, then straight back to this drop (with any ?ref or scan source kept).
+  const join = () => router.push(`/join?return_to=${encodeURIComponent(`/drops/${id}${window.location.search}`)}`);
 
   // api() attaches the session token when the viewer is signed in (refining
   // can_catch server-side) and behaves as a public call when not — the detail
@@ -79,11 +85,13 @@ export default function DropPage() {
   const signedIn = Boolean(getSession());
 
   async function onCatch() {
+    if (!signedIn) { join(); return; }
     setBusy(true); setNote(null);
     const idem = (crypto as Crypto).randomUUID();
     const r = await api<CatchResult>("/v1/catches", { method: "POST", body: { drop_id: id }, idem });
     setBusy(false);
     if (r.ok && r.data) { setCaught(r.data); return; }
+    if (r.error && SETUP.has(r.error.code)) { join(); return; }
     setNote(r.error?.code === "DROP_GONE" ? "Gone." : (r.error?.message ?? "Could not catch."));
     load();
   }
@@ -154,9 +162,13 @@ export default function DropPage() {
             <p className="muted">This drop is gone.</p>
           ) : (
             <>
-              <button className="btn-catch" onClick={onCatch} disabled={busy || (signedIn && !drop.can_catch)}>
-                {signedIn ? "Catch" : "Sign in to catch"}
-              </button>
+              {signedIn && !drop.can_catch && drop.catch_blocked_reason && SETUP.has(drop.catch_blocked_reason) ? (
+                <button className="btn-catch" onClick={join}>Finish setup to catch</button>
+              ) : (
+                <button className="btn-catch" onClick={onCatch} disabled={busy || (signedIn && !drop.can_catch)}>
+                  {signedIn ? "Catch" : "Sign in to catch"}
+                </button>
+              )}
               <button className="btn-secondary" onClick={onShare}>Share</button>
             </>
           )}
